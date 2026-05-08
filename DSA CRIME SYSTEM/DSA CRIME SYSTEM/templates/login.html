@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% set page_title = "Login / Sign Up | CrimeWatch" %}
+
+{% block content %}
+{% set auth_mode = request.args.get("mode", "login") %}
+
+<div class="auth-wrapper single-auth">
+
+    <!-- LOGIN CARD -->
+    <section class="auth-card {% if auth_mode == 'signup' %}hidden{% endif %}" id="loginCard">
+        <div class="auth-logo">CW</div>
+        <h1>Login</h1>
+        <p>Access the CrimeWatch Analytics System.</p>
+
+        <form method="POST" class="auth-form">
+            <input type="hidden" name="action" value="login">
+
+            <label>Email / Username</label>
+            <input type="text" name="identifier" placeholder="Enter username or email" required>
+
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Enter password" required>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <p class="switch-text">
+            Don’t have an account?
+            <a href="#" onclick="showSignup(); return false;">Create an account</a>
+        </p>
+    </section>
+
+    <!-- SIGN UP CARD -->
+    <section class="auth-card {% if auth_mode != 'signup' %}hidden{% endif %}" id="signupCard">
+        <div class="auth-logo">CW</div>
+        <h1>Sign Up</h1>
+        <p>Create an authorized user account.</p>
+
+        <form method="POST" class="auth-form">
+            <input type="hidden" name="action" value="signup">
+
+            <label>Full Name</label>
+            <input type="text" name="full_name" pattern="[A-Za-z .'-]+" title="Letters only." required>
+
+            <label>Email</label>
+            <input type="email" name="email" required>
+
+            <label>Username</label>
+            <input type="text" name="username" minlength="5" required>
+
+            <label>Password</label>
+            <input type="password" name="password" minlength="6" required>
+
+            <label>Confirm Password</label>
+            <input type="password" name="confirm_password" minlength="6" required>
+
+            <button type="submit">Create Account</button>
+        </form>
+
+        <p class="switch-text">
+            Already have an account?
+            <a href="#" onclick="showLogin(); return false;">Login here</a>
+        </p>
+    </section>
+
+</div>
+
+<script>
+    function showSignup() {
+        document.getElementById("loginCard").classList.add("hidden");
+        document.getElementById("signupCard").classList.remove("hidden");
+    }
+
+    function showLogin() {
+        document.getElementById("signupCard").classList.add("hidden");
+        document.getElementById("loginCard").classList.remove("hidden");
+    }
+</script>
+{% endblock %}

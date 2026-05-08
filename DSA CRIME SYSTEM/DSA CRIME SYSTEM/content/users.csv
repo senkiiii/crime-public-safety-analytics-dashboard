@@ -1,0 +1,3 @@
+full_name,email,username,password_hash,created_at
+Admin User,admin@crimewatch.test,admin,scrypt:32768:8:1$EAoAvBvkmUYn7QRb$bd9cc60632f696277461363f83bfe9125bb5e92a170e9cdf81ab5c2133c4fae0d2710194f37283a40a3f628e6832d588c446e89bedb0f0edcc21135b16f9b749,2026-05-05 21:15:08
+ASDFG,admin1@gmail.com,admin1,scrypt:32768:8:1$8CpkSYD8VYwB8gCm$80a51b7e724519afc90f6967b39d99620db3c441875909260598fb92e876532537b3125f80cb849fdd9b30f8417493ca0be2834478808763994eebbf429fb5a8,2026-05-05 21:15:37

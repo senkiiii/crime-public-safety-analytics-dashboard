@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set page_title = "Record Form | CrimeWatch" %}
+
+{% block title %}{% if mode == "add" %}Add Crime Record{% else %}Edit Crime Record{% endif %}{% endblock %}
+{% block subtitle %}Saving this form updates content/cleaned_crime_records.csv.{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h2>{% if mode == "add" %}Add New Record{% else %}Edit Record #{{ record_id }}{% endif %}</h2>
+
+    <form method="POST" class="form-grid">
+        <div>
+            <label>DR_NO / Reference No. Optional</label>
+            <input type="text" name="dr_no" value="{{ record.get('dr_no', '') }}">
+        </div>
+
+        <div>
+            <label>Date Occurred</label>
+            <input type="date" name="date_occ" value="{{ record.get('date_occ', '') }}" required>
+        </div>
+
+        <div>
+            <label>Time Occurred</label>
+            <input type="text" name="time_occ" value="{{ record.get('time_occ', '') }}" placeholder="Example: 0930 or 1530" required>
+        </div>
+
+        <div>
+            <label>Area / City Name</label>
+            <input type="text" name="area_name" value="{{ record.get('area_name', '') }}" required>
+        </div>
+
+        <div>
+            <label>Crime Type</label>
+            <input type="text" name="crime_type" value="{{ record.get('crime_type', '') }}" required>
+        </div>
+
+        <div>
+            <label>Latitude Optional</label>
+            <input type="text" name="lat" value="{{ record.get('lat', '') }}">
+        </div>
+
+        <div>
+            <label>Longitude Optional</label>
+            <input type="text" name="lon" value="{{ record.get('lon', '') }}">
+        </div>
+
+        <div class="form-action-row">
+            <button type="submit">{% if mode == "add" %}Save Record{% else %}Update Record{% endif %}</button>
+            <a href="{{ url_for('records') }}" class="button-link secondary-link">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

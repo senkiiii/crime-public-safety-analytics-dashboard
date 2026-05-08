@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% set page_title = "Analytics Dashboard | CrimeWatch" %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+{% block subtitle %}Decision-support analytics focused on data quality, key insights, trend, forecast validity, hotspots, anomalies, and recommendations.{% endblock %}
+
+{% block content %}
+<section class="card">
+    <div class="section-row">
+        <div>
+            <h2>Dashboard Controls</h2>
+            <p>The dashboard reads the latest saved CSV file. Filters update the data quality check, executive insights, trend, forecast, hotspots, anomaly evidence, and report.</p>
+        </div>
+        <div class="live-box">
+            <span class="pulse"></span>
+            <strong>Last Run:</strong>
+            <span id="lastRun">Waiting...</span>
+        </div>
+    </div>
+
+    <form id="dashboardFilters" class="toolbar dashboard-toolbar">
+        <div>
+            <label>Area / City / Place</label>
+            <select id="area">
+                <option value="All">All Areas / Cities / Places</option>
+                {% for area in areas %}
+                <option value="{{ area }}">{{ area }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label>Crime Type</label>
+            <select id="crimeType">
+                <option value="All">All Crime Types</option>
+                {% for crime_type in crime_types %}
+                <option value="{{ crime_type }}">{{ crime_type }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label>Start Date</label>
+            <input type="date" id="startDate">
+        </div>
+
+        <div>
+            <label>End Date</label>
+            <input type="date" id="endDate">
+        </div>
+
+        <div>
+            <label>Aggregation Level</label>
+            <select id="aggregation">
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly" selected>Monthly</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Forecast Horizon</label>
+            <input type="number" id="futurePeriods" min="1" max="60" value="6">
+        </div>
+
+        <div>
+            <label>Anomaly Method</label>
+            <select id="anomalyMethod">
+                <option value="rolling_zscore">Rolling Z-score</option>
+                <option value="iqr">Rolling IQR</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Anomaly Threshold</label>
+            <input type="number" id="anomalyThreshold" min="1" max="5" step="0.1" value="2.0">
+        </div>
+
+        <button type="submit">Run Analysis</button>
+        <button type="button" class="secondary" id="resetFiltersBtn">Reset Filters</button>
+        <button type="button" class="secondary" id="generateReportBtn">Generate Report CSV</button>
+        <a href="{{ url_for('download_report') }}" class="button-link secondary-link">Download Report CSV</a>
+    </form>
+</section>
+
+<section id="errorBox" class="flash error hidden"></section>
+<section id="noteBox" class="card note hidden"></section>
+<section id="reportStatus" class="flash success hidden"></section>
+<section id="mapNoteBox" class="flash warning hidden"></section>
+
+<section class="card filter-summary compact-card">
+    <h2>Current Filter Summary</h2>
+    <div class="summary-grid compact two-row">
+        <div><span>Area/City/Place</span><strong id="filterArea">All</strong></div>
+        <div><span>Crime Type</span><strong id="filterCrime">All</strong></div>
+        <div><span>Date Range</span><strong id="filterDateRange">All</strong></div>
+        <div><span>Aggregation</span><strong id="filterAggregation">Monthly</strong></div>
+        <div><span>Forecast Horizon</span><strong id="filterHorizon">6 months</strong></div>
+        <div><span>Anomaly Setting</span><strong id="filterAnomaly">Rolling Z-score, 2.0</strong></div>
+    </div>
+</section>
+
+<section class="card quality-section">
+    <div class="section-row">
+        <div>
+            <h2>1. Data Quality Summary</h2>
+            <p>Answering: <strong>Is the filtered dataset valid enough to interpret?</strong></p>
+        </div>
+        <span id="qualityStatus" class="badge warning">Waiting</span>
+    </div>
+
+    <div class="quality-grid focused-grid">
+        <div><span>Total Records</span><strong id="dqTotalRecords">0</strong></div>
+        <div><span>Date Range</span><strong id="dqDateRange">-</strong></div>
+        <div><span>Valid Dates</span><strong id="dqValidDates">-</strong></div>
+        <div><span>Duplicate Records</span><strong id="dqDuplicates">-</strong></div>
+        <div><span>Valid Coordinates</span><strong id="dqValidCoords">-</strong></div>
+        <div><span>Missing Time Periods</span><strong id="dqMissingPeriods">-</strong></div>
+    </div>
+
+    <details class="detail-panel">
+        <summary>Show full data quality details</summary>
+        <div class="quality-grid detail-grid">
+            <div><span>Missing/Invalid Dates</span><strong id="dqInvalidDates">-</strong></div>
+            <div><span>Missing/Invalid Coordinates</span><strong id="dqInvalidCoords">-</strong></div>
+            <div><span>Complete Time Periods</span><strong id="dqCompletePeriods">-</strong></div>
+        </div>
+    </details>
+
+    <p class="warning-text" id="dqWarningMessage">Run analysis to inspect data quality.</p>
+</section>
+
+<section class="card">
+    <h2>2. Executive Insight Summary</h2>
+    <p>Answering: <strong>What are the most important findings for planning?</strong> These cards replace repeated KPI boxes and are not causal conclusions.</p>
+    <div class="insight-grid" id="insightCards">
+        <div class="insight-card"><span>Waiting</span><strong>Run Analysis</strong><p>Executive insights will appear here.</p></div>
+    </div>
+</section>
+
+<section class="card">
+    <h2>3. Historical Trend with Anomaly Markers</h2>
+    <p>Answering: <strong>Is crime increasing or decreasing, and are there unusual periods?</strong> This is the only time-series monitoring chart. Missing periods are shown as gaps and are not treated as true zero.</p>
+    <div class="summary-grid compact">
+        <div><span>Trend Direction</span><strong id="trendDirection">-</strong></div>
+        <div><span>Trend Change</span><strong id="trendPercent">-</strong></div>
+        <div><span>Detected Anomalies</span><strong id="totalAnomalies">-</strong></div>
+        <div><span>Completeness Warning</span><strong id="trendWarning">-</strong></div>
+    </div>
+    <div id="trendChart" class="chart large"></div>
+</section>
+
+<section class="card">
+    <h2>4. Forecast Validation</h2>
+    <p>Answering: <strong>What may happen next, and how reliable is the forecast?</strong> Forecast interpretation is based on chronological train-test split, baseline comparison, MAE, RMSE, sMAPE, confidence interval, and reliability status.</p>
+    <div class="summary-grid compact forecast-metrics">
+        <div><span>Train Period</span><strong id="trainPeriod">-</strong></div>
+        <div><span>Test Period</span><strong id="testPeriod">-</strong></div>
+        <div><span>Model Used</span><strong id="forecastMethod">-</strong></div>
+        <div><span>Forecast Direction</span><strong id="forecastRisk">-</strong></div>
+        <div><span>MAE</span><strong id="mae">-</strong></div>
+        <div><span>RMSE</span><strong id="rmse">-</strong></div>
+        <div><span>sMAPE</span><strong id="smape">-</strong></div>
+        <div><span>Reliability</span><strong id="forecastReliability">-</strong></div>
+        <div class="wide"><span>Baseline Comparison</span><strong id="baselineComparison">-</strong></div>
+    </div>
+    <div id="forecastChart" class="chart large"></div>
+</section>
+
+<section class="card">
+    <h2>5. Spatial Hotspot Decision Support</h2>
+    <p>Answering: <strong>Where should attention be prioritized?</strong> Map markers use valid coordinates only; the ranking table remains available even when some coordinates are incomplete.</p>
+    <div class="legend-row">
+        <span><i class="legend-dot high"></i>High</span>
+        <span><i class="legend-dot moderate"></i>Moderate</span>
+        <span><i class="legend-dot low"></i>Low</span>
+    </div>
+    <div id="hotspotMap" class="map-box"></div>
+</section>
+
+<section class="card">
+    <h2>Area-Level Hotspot Ranking and Recommendations</h2>
+    <div class="table-wrap compact-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Area / City / Place</th>
+                    <th>Incidents</th>
+                    <th>Risk Level</th>
+                    <th>Mapped</th>
+                    <th>Recommended Action</th>
+                </tr>
+            </thead>
+            <tbody id="hotspotRows">
+                <tr><td colspan="6">Run analysis to show hotspot recommendations.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card">
+    <h2>6. Crime Profile Details</h2>
+    <p>Answering: <strong>What crime types and time bands need attention?</strong> These are tables instead of extra charts to reduce visual overload.</p>
+    <div class="grid two">
+        <div>
+            <h3>Top Crime Types</h3>
+            <div class="table-wrap compact-table">
+                <table>
+                    <thead>
+                        <tr><th>Rank</th><th>Crime Type</th><th>Incidents</th></tr>
+                    </thead>
+                    <tbody id="crimeTypeRows">
+                        <tr><td colspan="3">Run analysis to show crime profile.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div>
+            <h3>Peak Crime Hours</h3>
+            <div class="table-wrap compact-table">
+                <table>
+                    <thead>
+                        <tr><th>Rank</th><th>Hour</th><th>Incidents</th></tr>
+                    </thead>
+                    <tbody id="hourRows">
+                        <tr><td colspan="3">Run analysis to show crime hours.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <h2>7. Anomaly Evidence Table</h2>
+    <p>Answering: <strong>Which periods require checking against real-world events or reporting changes?</strong> The trend chart already highlights the anomaly points; this table gives the method, threshold, expected baseline, score, and reason.</p>
+    <div class="table-wrap compact-table anomaly-table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Method</th>
+                    <th>Threshold</th>
+                    <th>Actual Count</th>
+                    <th>Expected / Baseline Count</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                    <th>Reason</th>
+                </tr>
+            </thead>
+
+            <tbody id="anomalyRows">
+                <tr><td colspan="8">Run analysis to show anomalies.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card">
+    <h2>8. Report and Recommendation Section</h2>
+    <p>Answering: <strong>What should be written in the decision-support report?</strong> The generated report includes filter settings, data quality, findings, forecast interpretation, anomaly evidence, hotspot findings, recommended actions, and data limitations.</p>
+    <div class="report-grid">
+        <div><span>Highest Period</span><strong id="highestPeriod">-</strong></div>
+        <div><span>Lowest Period</span><strong id="lowestPeriod">-</strong></div>
+        <div><span>Total Crimes</span><strong id="reportTotalCrimes">-</strong></div>
+        <div><span>Forecast Interpretation</span><strong id="forecastInterpretation">-</strong></div>
+        <div><span>Anomaly Findings</span><strong id="anomalyFindings">-</strong></div>
+        <div><span>Hotspot Findings</span><strong id="hotspotFindings">-</strong></div>
+        <div class="wide"><span>Recommendation</span><strong id="recommendation">-</strong></div>
+        <div class="wide"><span>Data Limitations</span><strong id="limitations">-</strong></div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=5"></script>
+{% endblock %}

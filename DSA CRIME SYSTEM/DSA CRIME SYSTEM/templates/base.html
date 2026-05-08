@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ page_title|default("CrimeWatch Analytics System") }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=5">
+</head>
+<body>
+    {% if user %}
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-logo">CW</div>
+            <div>
+                <h2>CrimeWatch</h2>
+                <p>Analytics System</p>
+            </div>
+        </div>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">Analytics Dashboard</a>
+            <a href="{{ url_for('records') }}" class="{% if request.endpoint in ['records', 'add_record', 'edit_record'] %}active{% endif %}">Crime Records</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </nav>
+    </aside>
+    {% endif %}
+
+    <main class="{% if user %}main-content{% else %}auth-content{% endif %}">
+        {% if user %}
+        <header class="page-header">
+            <div>
+                <h1>{% block title %}{% endblock %}</h1>
+                <p>{% block subtitle %}{% endblock %}</p>
+            </div>
+
+            <div class="user-badge">
+                <strong>{{ user.full_name }}</strong>
+                <span>Authorized User</span>
+            </div>
+        </header>
+        {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-area">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
